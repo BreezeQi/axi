@@ -65,7 +65,7 @@ CLI Native 使用 BM25；daemon MCP 和 MCP meta 合并目录可通过 `search.e
 ### describe
 
 ```bash
-# 业务说明和完整入参；省略 fields 或传 null 均不处理输出文档
+# 业务说明、完整入参及已有输出示例；省略 fields 或传 null 均不处理 Schema 文档
 axi describe orders/query_orders
 
 # 浏览输出根目录
@@ -87,7 +87,7 @@ axi describe orders/query_orders --fields '[]'
 axi describe orders/query_orders,inventory/get_stock
 ```
 
-`--fields` 为输出定义的 JSONPath 数组；省略或 null 查看入参，非 null 数组只查看输出。
+`--fields` 为输出定义的 JSONPath 数组；省略或 null 查看入参与已有输出示例，非 null 数组只查看输出。
 输出选择固定展开一级，显式深层路径仍可见，不提供单次查看全部层级的参数。
 优先通过 search、grep 获取路径与完整说明；已知工具可用 `axi search "订单编号" --tool orders/query_orders` 定位字段，信息足够时直接调用。
 需要同时查看入参和输出时，分别发出不带 fields 和 `--fields '["$"]'` 的请求，可以并行。

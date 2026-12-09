@@ -5,7 +5,7 @@ description: 通过 axi CLI 或 Python PTC 发现并调用已接入的外部工�
 
 # axi 工具使用
 
-通过按需发现获取工具信息，用 CLI 完成单次调用，用 Python 组合多次调用。保留中间数据在程序中，只把任务需要的结果带回模型上下文。
+按信息缺口发现和查看工具。CLI 适合直接读取短结果；Python PTC 适合提取、计算和组合调用，单次查询也可使用。中间数据保留在程序中，返回任务需要的结果。
 
 ## 确定调用环境
 
@@ -39,7 +39,7 @@ JSONPath 的 `$` 固定指向完整正常成功业务返回；列式结果保留
 
 CLI `search -k`、`grep -l` 分别限制本地 Native 和 daemon MCP 的工具数，Native 在前拼接，多个 MCP server 共用 MCP 名额；跨目录同名结果可同时返回。字段摘要、精确路径与其他入口的数量规则见 [字段说明与查看](references/output-fields.md)。
 
-## 单次调用：CLI
+## CLI 调用
 
 以下示例假设已经发现 `orders/query_orders`，其 schema 包含 `region` 和 `limit`：
 
@@ -67,7 +67,7 @@ describe 的 `output_fields` 是阅读用文档字符串，保留对象、数组
 
 读取 JSON 的 `status` 判断执行结果；工具失败不一定产生非零退出码。搜索返回摘要数组，describe 返回工具文档，发现命令的错误也可能是 `{"error":"..."}`。不要将所有输出都当成 run 信封。
 
-## 批量与组合调用：Python PTC
+## Python PTC：提取与组合
 
 循环、跨工具传参、过滤或聚合使用 Python API，避免在脚本中反复启动 CLI：
 
@@ -81,14 +81,14 @@ result = query_orders(region="cn", limit=5)
 
 成功直接返回数据，失败抛出 `RuntimeError`。首次调用加载原生工具模块；原生函数在当前进程执行，MCP 调用经 daemon 保持连接。返回值可能是 dict、list、字符串或其他类型，以工具契约为准。
 
-编写批量、并发或多工具脚本前，读取 [PTC 参考](references/ptc.md)，其中包含输出契约、有限并发、async 环境调用和错误处理。调用句柄是同步函数，不会自动并行执行。
+需要补充并发、async 或错误处理用法时，读取 [PTC 参考](references/ptc.md)，其中包含输出契约、有限并发、async 环境调用和错误处理。调用句柄是同步函数，不会自动并行执行。
 
 ## MCP 元工具入口
 
 任务环境若已经通过 `axi mcp` 提供 `search / grep / describe / run`，直接使用这四个 MCP 工具完成相同流程，无需改接 CLI：
 
 - `search(query, top_k, tool=None)` 从 Native、MCP 合并目录整体推荐最多 K 个工具，可选 Embedding 覆盖整个目录；CLI 则分别取 K 后拼接。`grep(pattern, limit)` 对同一合并目录整体返回最多 limit 个，按登记顺序匹配。两者均返回命中字段摘要；指定 tool 时只检索该工具的字段，仍由 maxFields 限制摘要。
-- `describe(name, fields=None)` 省略 fields 或传 null 只看完整入参；传 JSONPath 数组则只看输出，`["$"]` 看根目录、`[]` 返回空输出视图，所选节点固定展开一级。name 支持逗号分隔。缺少两部分信息时可并行发出两次请求，已有字段说明足够时直接调用。
+- `describe(name, fields=None, schema=False)` 省略 fields 或传 null 查看完整入参与已有输出示例；传 JSONPath 数组则只看输出，`["$"]` 看根目录、`[]` 返回空输出视图，所选节点固定展开一级。`schema=true` 按需查看完整输出定义，与非 null 的 fields 互斥。name 支持逗号分隔。缺少两部分信息时可并行发出两次请求，已有字段说明足够时直接调用。
 - `run(name, params)` 执行，读取返回的 `status/data/error` 信封。
 
 MCP 平铺模式则逐个暴露实际工具，调用其自身 schema。Python PTC 需要本地可用的 axi 配置和运行环境；仅有远端四个 MCP 元工具并不自动提供本地 `import axi` 能力。

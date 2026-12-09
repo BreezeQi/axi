@@ -16,20 +16,17 @@ class DescribeOptions(BaseModel):
         default=False,
         alias="schema",
         strict=True,
-        description="Return the complete registered output JSON Schema without executing the tool. "
-        "Cannot be combined with non-null fields, including []. "
-        "Default false preserves input or local output documentation views.",
+        description="View the complete registered output JSON Schema. "
+        "Leave fields omitted or null.",
     )
 
     fields: FieldPaths = Field(
         default=None,
-        description='JSONPath array selecting output definitions, e.g. ["$.A.x", "$.rows[*].id"]. '
-        "Supports $, .name, [\"literal name\"] or ['literal name'], [*], fixed tuple [n], "
-        "and declared tuple tail [n:]. Selected containers show their direct fields; "
-        "nested containers retain their compact type and description. "
-        "Omitted/null shows tool documentation and complete inputs unless schema=true. "
-        'Use ["$"] for the output root directory; [] returns an empty output view without inputs. '
-        "This selects documentation only and never changes tool results.",
+        description='Output field JSONPaths, e.g. ["$.rows[*].id"]. '
+        "Omit or use null unless viewing fields. "
+        '[] selects zero fields; ["$"] views the output root. '
+        "Selected nodes expand one level; multiple paths are unioned. "
+        "This view omits inputs.",
     )
 
 

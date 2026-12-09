@@ -134,7 +134,7 @@ grep 保持现有接口。优先利用命中的完整字段说明，只有缺少
 
 | 调用方式 | 返回内容 |
 | --- | --- |
-| `describe(name)` 或 `fields=null` | 工具身份、业务说明和完整入参；不准备或返回输出文档与示例 |
+| `describe(name)` 或 `fields=null` | 工具身份、业务说明、完整入参及已有输出示例；不准备输出 Schema 文档 |
 | `fields=["$"]` | 输出根节点的一级目录、范围标记及已有示例；不返回入参 |
 | `fields=[具体路径, ...]` | 对应位置的输出文档、范围标记及已有示例；不返回入参 |
 | `fields=[]` | 空输出字段视图，不返回入参；保留输出定义状态、类型及已有示例 |
@@ -296,7 +296,7 @@ CLI 键值对传参通过 `describe(name)` 获取 MCP 入参定义，按原流�
 默认保留模型字段名并省略模型中的 None 字段，不强制 alias 或 JSON 模式 serializer；字典内的 null 保留。
 MCP 平铺工具说明使用 `json.dumps(..., default=str)`，模型对象沿用文字表示。
 未提供示例时不生成占位；模型本身序列化为 null 的示例仍保留 `output_example: null`。
-fields 省略或 null 时省略输出示例；`fields=[]` 不隐藏已有示例。
+`output_example` 与 `output_schema` 独立：未登记 Schema 也可注册和查看示例。默认 describe（fields 省略或 null）随完整入参返回已有示例；局部输出视图（包括 `fields=[]`）保留现有示例展示，完整 Schema 视图不附带示例。
 
 JSONPath 的 `$` 固定指向工具正常成功时返回的完整业务值。CLI 的 `status/data/error` 信封不属于该值，
 先按调用约定取得外层 `data`；业务自身的 `data`、`result`、`record` 等字段必须保留在路径中。

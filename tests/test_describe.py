@@ -12,6 +12,7 @@ import pytest
 from pydantic import BaseModel
 from typer.testing import CliRunner
 
+from axi import tool
 import axi.cli as cli
 from axi.config import AxiConfig
 from axi.daemon.protocol import DaemonRequest, DaemonResponse
@@ -25,7 +26,6 @@ from axi.mcp_serve import (
 from axi.models import ToolMeta, ToolSource
 from axi.output.describe import ToolDescriber
 from axi.output.selection import DescribeSelection
-from axi.providers.native import register_tool
 from axi.registry import Registry
 from tests.support import composition, make_tool, node, obj, arr, make_registry
 from tests.support import view_text
@@ -76,10 +76,12 @@ async def describe_entry(
 @pytest.mark.asyncio
 @pytest.mark.parametrize("transport", ["registry", "cli", "daemon", "flat", "meta"])
 @pytest.mark.parametrize("options", [{}, {"fields": None}, {"schema": False}])
+@pytest.mark.parametrize("with_schema", [False, True])
 async def test_describe_defaults_to_inputs_without_preparing_output_documentation(
     nested_meta: ToolMeta,
     transport: str,
     options: dict[str, Any],
+    with_schema: bool,
     mcp_call: Callable,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -87,7 +89,11 @@ async def test_describe_defaults_to_inputs_without_preparing_output_documentatio
         {"identifier": node("string")}, required=["identifier"]
     )
     nested_meta.output_example = {"example": 7}
-    registry = make_registry(nested_meta)
+    # flat 查看辅助工具仍按已有规则由登记输出定义的工具触发。
+    registry = make_registry(nested_meta.model_copy(update={"name": "documented"}))
+    if not with_schema:
+        nested_meta.output_schema = None
+    registry.register(nested_meta)
     monkeypatch.setattr(
         registry,
         "_documentation",
@@ -97,7 +103,9 @@ async def test_describe_defaults_to_inputs_without_preparing_output_documentatio
     assert result["name"] == "read"
     assert result["description"] == nested_meta.description
     assert result["input_schema"] == nested_meta.input_schema
-    assert not any(key.startswith("output_") for key in result)
+    assert result == nested_meta.model_dump(
+        exclude={"output_schema"}, exclude_none=True
+    )
     schema = next(tool.input_schema for tool in _META_TOOLS if tool.name == "describe")
     assert set(schema["properties"]) == {"name", "fields", "schema"}
     assert not {"view", "depth"} & DaemonRequest.model_fields.keys()
@@ -328,8 +336,7 @@ def test_batch_responses_are_independent_and_aliases_agree(
     before = second.model_dump()
     if fields is None:
         first.input_schema["properties"]["limit"]["type"] = "string"
-    else:
-        first.output_example["ready"] = False
+    first.output_example["ready"] = False
     first.output_fields = "changed"
     assert second.model_dump() == before
     assert registry.describe("read", fields=fields).model_dump() == before
@@ -355,29 +362,46 @@ def test_reregistration_refreshes_the_next_batch(with_schema: bool) -> None:
         )
 
 
+@pytest.mark.parametrize("with_schema", [False, True])
+@pytest.mark.parametrize("example", [None, {}, [], False, 0, "ready"])
+def test_default_example_matches_original_metadata_dump(
+    with_schema: bool, example: Any
+) -> None:
+    meta = make_tool(obj({}) if with_schema else None)
+    meta.output_example = example
+    registry = make_registry(meta)
+    assert registry.describe("read").model_dump(exclude_unset=True) == meta.model_dump(
+        exclude={"output_schema"}, exclude_none=True
+    )
+
+
 @pytest.mark.asyncio
 @pytest.mark.parametrize("with_schema", [False, True])
+@pytest.mark.parametrize("fields", [None, ["$"]])
 async def test_examples_keep_original_serialization_at_each_entry(
     python_result: tuple[Any, type[BaseModel], Any],
     monkeypatch: pytest.MonkeyPatch,
     mcp_call: Callable,
     with_schema: bool,
+    fields: list[str] | None,
 ) -> None:
     value, schema, expected = python_result
 
     def forbidden() -> None:
         raise AssertionError("Describe executed the business function")
 
-    meta = register_tool(
-        forbidden,
+    registry = Registry()
+    monkeypatch.setattr(cli.runtime, "registry", registry)
+    decorated = tool(
         name="example_result",
         output_schema=schema if with_schema else None,
         output_example=value,
-    )
-    registry = make_registry(meta)
+    )(forbidden)
+    assert decorated is forbidden
+    meta = registry.resolve("example_result")
     assert meta.output_example is value
     assert (
-        registry.describe(meta.name, fields=["$"]).model_dump(exclude_unset=True)[
+        registry.describe(meta.name, fields=fields).model_dump(exclude_unset=True)[
             "output_example"
         ]
         == expected
@@ -390,7 +414,7 @@ async def test_examples_keep_original_serialization_at_each_entry(
         registry.register(make_tool(obj({}), "documented"))
     for transport in ("cli", "daemon", "flat", "meta"):
         view = await describe_entry(
-            registry, transport, mcp_call, name=meta.name, fields=["$"]
+            registry, transport, mcp_call, name=meta.name, fields=fields
         )
         assert view["output_example"] == expected
     monkeypatch.setattr(cli.runtime, "registry", Registry())
@@ -400,7 +424,9 @@ async def test_examples_keep_original_serialization_at_each_entry(
     monkeypatch.setattr(
         "axi.daemon.client.daemon_request", lambda req: DaemonResponse.success(view)
     )
-    result = CliRunner().invoke(cli.app, ["describe", meta.name, "--fields", '["$"]'])
+    result = CliRunner().invoke(
+        cli.app, ["describe", meta.name, "--fields", json.dumps(fields)]
+    )
     assert (
         result.exit_code == 0
         and json.loads(result.stdout)["output_example"] == expected
@@ -709,7 +735,8 @@ async def test_fields_select_inputs_or_output_documentation(
     assert result["description"] == nested_meta.description
     if fields is None:
         assert result["input_schema"] == nested_meta.input_schema
-        assert not any(key.startswith("output_") for key in result)
+        assert result["output_example"] == {"example": 7}
+        assert "output_schema_status" not in result and "output_fields" not in result
         return
     assert "input_schema" not in result
     assert result["output_schema_status"] == "registered"

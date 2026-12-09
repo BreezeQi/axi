@@ -7,6 +7,8 @@ on:
 
 jobs:
   publish:
+    # Breeze 通过 Git 固定发行，PyPI 发布仍由上游维护。
+    if: github.repository == 'deku0818/axi'
     runs-on: ubuntu-latest
     permissions:
       id-token: write

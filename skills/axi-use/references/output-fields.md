@@ -38,13 +38,14 @@ JSONPath 的 `$` 固定指向完整正常成功业务值，CLI 信封先取 data
 | 当前缺口 | 操作 |
 | --- | --- |
 | 不知道工具 | `search(query)` 或 `grep(pattern)` |
-| 不清楚入参 | `describe(name)`；省略 fields 或传 null |
+| 不清楚入参或需要已有示例 | `describe(name)`；省略 fields 或传 null |
 | 浏览输出目录 | `describe(name, fields=["$"])` |
 | 已知工具，寻找指标 | `search(query, tool=name)` |
 | 已知路径，查看局部结构 | `describe(name, fields=[path])` |
 | 需要完整输出结构、分支或约束 | `describe(name, schema=True)`；CLI 使用 `--schema` |
 | 空输出视图 | `describe(name, fields=[])`，不返回入参 |
 
+默认 describe 随完整入参返回已登记的 output_example，不依赖 output_schema；未提供示例时不生成占位。局部输出视图仍保留示例。
 schema 默认 false，原有 fields 语义不变；true 时 fields 须省略或为 null，包括 `[]` 在内的其他值均冲突。
 完整视图保留身份与业务说明，返回 output_schema_status 和完整的 output_schema JSON 对象，不同时附带入参、紧凑 output_fields、类型、路径提示或示例。
 定义原样保留引用、分支和约束，不查询业务数据。未登记为 not_registered 且不附定义，显式空 Schema 为 registered 和 `{}`。需要完整定义时才使用，不作为每次调用的前置步骤。

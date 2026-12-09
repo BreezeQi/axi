@@ -190,7 +190,7 @@ Registry 按定义对象持有这个文档上下文，search、grep 和 describe
            ├─ 已生成的折叠释义与引用目标
            └─ 按需准备一次 FieldDocuments → search / grep
 
-describe（fields 省略时只看入参）→ fields 选择并展开一级的小型展示树 → 终点读取同一份折叠释义
+describe（fields 省略时看入参与已有示例）→ fields 选择并展开一级的小型展示树 → 终点读取同一份折叠释义
 ```
 
 1. **检索**：首次需要索引时，`SchemaDocument.fields` 按声明出现位置枚举 JSONPath，生成文本与数据层级。
@@ -220,7 +220,7 @@ describe（fields 省略时只看入参）→ fields 选择并展开一级的小
 通配与固定位置使用原选择节点的连接，不复制选择树。未知路径汇总后，只读取最近有效父节点的下一层目录。
 
 `prepare_describe()` 创建请求内 `ToolDescriber`，供 Registry 和 CLI 本地查看使用。
-详情组装按 schema、fields 与登记状态选择响应字段：schema=true 直接导出完整定义，不取得字段文档；否则 fields 省略或 null 时只看入参，传数组时构造局部输出。Schema 容器随导出复制，同批次重复名称复用组装结果，响应独立复制。
+详情组装按 schema、fields 与登记状态选择响应字段：schema=true 直接导出完整定义，不取得字段文档；否则 fields 省略或 null 时返回完整入参与已有示例，传数组时构造局部输出。示例独立于 Schema 登记与字段文档准备。Schema 容器随导出复制，同批次重复名称复用组装结果，响应独立复制。
 文档锁同步释义与连接准备，不包含 Embedding I/O；首次字段枚举期间，其他读取同一文档的请求可能等待。
 重新注册只清除对应工具的准备结果，并使检索索引按目录版本失效，不追踪字典原地修改。
 

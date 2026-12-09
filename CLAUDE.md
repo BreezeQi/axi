@@ -30,7 +30,7 @@ AI Agent 与外部系统之间的统一工具层。通过 CLI 作为万能适配
 - **MCP 执行**：通过 daemon 长连接，支持有状态 MCP server（如 browser MCP）
 - **搜索策略**：Registry 对自身目录整体检索，工具路与字段路分别建库，共用文本评分和原有 RRF，交错去重后最多 K 个。CLI 查询本地 Native 与 daemon MCP 两份目录，Native 在前拼接，最多 2K；MCP meta 查询合并目录，整体最多 K。多个 MCP server 共用 daemon 目录。grep 使用相同目录边界，目录内按登记顺序匹配并整体取 K。候选和摘要规则见 [检索规则](docs/output-format.md#search-检索)，内部评分不对外返回
 - **搜索配置**：CLI Native 保持 BM25；daemon MCP 和 MCP meta 合并目录的两路共用 `axi.json` 的 `search.embedding` 段，Python Registry 使用自身配置；支持 `provider`（"jina"/"openai"）、`apiKey`（可选，不填从环境变量读 `JINA_API_KEY`/`OPENAI_API_KEY`）、`model`（可选）、`baseUrl`（可选，仅 openai；Jina 使用 SDK 固定端点）
-- **工具内字段搜索**：search 的 tool 参数复用当前目录字段索引与排名，限定归属后截取摘要，不另建评分、索引或配置；describe 默认看入参，fields 数组选择输出并展开一级；schema=true 直接读取完整登记定义，不构造字段文档，且不能与非 null 的 fields 同用。
+- **工具内字段搜索**：search 的 tool 参数复用当前目录字段索引与排名，限定归属后截取摘要，不另建评分、索引或配置；describe 默认看入参与已有输出示例，fields 数组选择输出并展开一级；schema=true 直接读取完整登记定义，不构造字段文档，且不能与非 null 的 fields 同用。
 - **字段摘要**：`search.maxFields` 控制每个工具的命中字段上限，默认8，0为不附带字段；不自动合并父节点。定义更新须重新注册，索引按注册版本失效。
 - **输出**：统一紧凑 JSON
 

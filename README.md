@@ -41,13 +41,19 @@ API / SDK / 函数 → @tool ┘                 └─ MCP：四个元工具 / 
 
 ## 安装
 
-### ServiceAgent 固定发行版
+### Breeze 发行版
 
-本 fork 的 `service-agent-0.0.15.post1` 标签固定 ServiceAgent 已评测的 AXI 0.0.15 行为，发行包版本为 `0.0.15.post1`。通过 Git 标签或确定提交安装，不将其作为上游 PyPI 发行版；包名 `axi-cli`、命令 `axi` 和 Python 导入保持。
+本 fork 的 `v0.0.15` 标签提供 Breeze AXI 0.0.15。通过 Git 标签或确定提交安装；包名 `axi-cli`、命令 `axi` 和 Python 导入保持。替换上游发行版时，同时将安装来源改为 Breeze Git 引用，不仅修改版本号。
 
 ```bash
-uv pip install "axi-cli @ git+https://github.com/BreezeQi/axi.git@service-agent-0.0.15.post1"
+# 安装到当前 Python 环境
+uv pip install "axi-cli @ git+https://github.com/BreezeQi/axi.git@v0.0.15"
+
+# 在 uv 项目中固定 Breeze 来源
+uv add "axi-cli @ git+https://github.com/BreezeQi/axi.git@v0.0.15"
 ```
+
+GitHub Release 提供 wheel 和源码包；本 fork 的标签不触发上游同名 PyPI 包发布。历史标签 `service-agent-0.0.15.post1` 保持不变。
 
 ### 上游安装方式
 
@@ -233,7 +239,7 @@ axi describe query_vehicle_statistics --schema
 axi run query_vehicle_statistics --json '{"start":"2026-01-01","end":"2026-01-02"}'
 ```
 
-按当前缺口选择命令，无需每次依次执行。`describe(name, fields=None, schema=False)` 默认返回业务说明和完整入参，不准备输出文档。
+按当前缺口选择命令，无需每次依次执行。`describe(name, fields=None, schema=False)` 默认返回业务说明、完整入参及已有 `output_example`，不准备输出 Schema 文档；示例不依赖 Schema 注册。
 传入 fields 数组则只查看输出：`["$"]` 查看根下一级，具体路径查看所选节点下一级，`[]` 返回空输出视图。
 显式深层路径始终可见，父子范围取并集。已知工具可用 search 的 tool 参数定位字段，沿用 maxFields 摘要上限。
 `output_fields` 是阅读用字符串，Agent 据此编写脚本处理真实数据，不解析说明文本。
@@ -303,7 +309,7 @@ HTTP 导出使用 `axi mcp --transport http --port 8321`，默认监听 `127.0.0
 | `axi search <query> -k 5` | 搜索工具能力及输出字段；Native 使用 BM25，MCP 可配置 embedding |
 | `axi grep <pattern> -l 10` | 全文正则匹配工具名、描述及共享字段文档 |
 | `axi list [server]` | 枚举工具组；可用逗号指定多组 |
-| `axi describe <tool>` | 默认查看入参；用 `--fields` 数组只查看所选输出下一级，支持批量 |
+| `axi describe <tool>` | 默认查看入参与已有示例；用 `--fields` 数组只查看所选输出下一级，支持批量 |
 | `axi run <tool> --key value` | 执行工具；复杂参数用 `-j '{"key":"value"}'` |
 | `axi mcp` | 导出为 MCP server，支持 stdio / HTTP |
 | `axi doctor` | 检查配置、工具来源、daemon、MCP 连接及 embedding 配置 |

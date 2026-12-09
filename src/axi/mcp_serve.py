@@ -18,6 +18,7 @@ from typing import Any
 import mcp.types as types
 from mcp.server.context import ServerRequestContext
 from mcp.server.lowlevel import Server
+from pydantic import Field
 
 from axi.config import app_config
 from axi.context import set_request_env
@@ -154,22 +155,15 @@ def _discover(
 class _DescribeParams(DescribeOptions):
     """flat 与 meta 两种导出模式共用的 describe 入参。"""
 
-    name: str
+    name: str = Field(
+        description="Tool name; separate multiple names with commas for batch lookup."
+    )
 
 
 _DESCRIBE_TOOL = types.Tool(
     name="describe",
-    description="Inspect tool documentation. Set schema=true to read the complete registered output JSON Schema without executing the tool; omit fields or use null in this mode. "
-    "Otherwise omit fields or use null for complete inputs without output docs. "
-    'Use fields=["$"] for the output root directory, specific JSONPaths for local output structure, or [] for an empty output view. '
-    "Selected output nodes expand one level; output views omit inputs. "
-    "Use search or grep to locate output fields and reuse sufficient matches directly. "
-    "Accepts comma-separated names for batch lookup. "
-    "Explicit deep paths remain visible; overlapping selections are unioned. "
-    "output_fields is a documentation string; "
-    "combinations use anyOf(...), oneOf(...) and allOf(...). "
-    "Expanded tuples retain [n] and [n:] position labels. "
-    "Read these documents and use JSONPath to access business data.",
+    description="Show a tool's full metadata including input schema. "
+    "Accepts comma-separated names for batch lookup.",
     input_schema=_DescribeParams.model_json_schema(),
 )
 

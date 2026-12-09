@@ -355,7 +355,7 @@ def describe(
         help="读取已登记的完整输出 JSON Schema；不能与非 null 的 --fields 同用，不执行业务工具",
     ),
 ) -> None:
-    """默认查看入参；按需选择局部输出字段或完整输出 Schema。"""
+    """默认查看入参与已有输出示例；按需选择局部字段或完整输出 Schema。"""
     try:
         selection = DescribeSelection.prepare(
             json.loads(fields) if fields is not None else None,

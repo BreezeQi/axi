@@ -40,16 +40,16 @@ class ToolDescriber:
             ) from exc
 
     def _describe(self, meta: ToolMeta) -> ToolDescription:
-        """按视图读取完整定义或组装紧凑文档，默认仅返回入参。"""
+        """默认返回原有详情与示例，按需读取完整定义或组装紧凑文档。"""
         selection = self._selection
         # 显式选择导出字段；model_dump 复制 Schema 容器，避免响应污染注册定义。
         include = set(ToolInfo.model_fields)
         if selection.full_schema:
             include.add("output_schema")
-        elif selection.fields is None:
-            include.add("input_schema")
         else:
             include.add("output_example")
+            if selection.fields is None:
+                include.add("input_schema")
         out = ToolDescription.model_construct(
             **meta.model_dump(
                 include=include,
